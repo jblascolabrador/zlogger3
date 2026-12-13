@@ -1,0 +1,49 @@
+name: Actualizar
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Descargar, verificar y analizar (solo lectura en el registrador)
+        run: python actualizar.py
+        env:
+          TZ: Europe/Madrid
+          LOGGER_USER: ${{ secrets.LOGGER_USER }}
+          LOGGER_PASS: ${{ secrets.LOGGER_PASS }}
+
+      - name: Guardar los CSV nuevos en el repositorio
+        run: |
+          git config user.name "zlogger3-bot"
+          git config user.email "zlogger3-bot@users.noreply.github.com"
+          git add datos/originales
+          git diff --cached --quiet || git commit -m "CSV nuevos $(date -u '+%Y-%m-%d %H:%M') UTC"
+          git push
+
+      - name: Guardar el panel generado
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel
+          path: panel/index.html
+          retention-days: 7
