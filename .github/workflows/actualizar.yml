@@ -47,3 +47,11 @@ jobs:
           name: panel
           path: panel/index.html
           retention-days: 7
+
+      - name: Publicar el panel en la rama panel para el Worker
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./panel
+          publish_branch: panel
+          force_orphan: true
